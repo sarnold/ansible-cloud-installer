@@ -1,0 +1,35 @@
+---
+- name: load architecture dependent variables 
+  include_vars: "{{ item }}"
+  with_first_found:
+    - "prerequisites-{{ ansible_machine }}.yml"
+  register: load_arch_vars
+
+- name: Clone orchardos-tools dev branch into /root
+  git:
+    repo: git@github.com:teamorchard/orchardos-tools.git
+    version: dev
+    dest: /root/orchardos-tools-dev
+    accept_hostkey: yes
+  # ssh-agent doesn't allow key to pass through remote sudo commands
+  # so this needs .ssh/config with "ForwardAgent yes" for each remote host
+  become: no
+
+- debug: var=load_arch_vars
+
+- name: show gentoo arch
+  debug: var=arch verbosity={{ ansible_debug_level }}
+  tags: debug_info
+
+- name: show ansible host
+  debug: var=ansible_hostname verbosity={{ ansible_debug_level }}
+  tags: debug_info
+
+- name: show ansible machine
+  debug: var=ansible_machine verbosity={{ ansible_debug_level }}
+  tags: debug_info
+
+- name: show ansible arch
+  debug: var=ansible_architecture verbosity={{ ansible_debug_level }}
+  tags: debug_info
+
