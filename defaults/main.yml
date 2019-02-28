@@ -1,0 +1,3 @@
+# non-arch specific vars go here
+
+ansible_debug_level: "{{ global_debug_level if global_debug_level else 2 | int }}"
