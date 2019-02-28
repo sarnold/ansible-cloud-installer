@@ -1,8 +1,8 @@
 OrchardOS ansible role for network installs
 ===========================================
 
-Run manually as ``root`` in a local checkout on PoS device.  Requires
-gentoolkit and appropriate ansible.cfg and inventory targets. Handles
+Run manually as your normal user from appleseed/linux host.  Requires
+playbook and appropriate ansible.cfg and inventory targets. Handles
 one or more PoS or VM targets (both amd64 and i686) from a contoller
 host (eg, appleseed or laptop).  You will need to know at least the
 IP address of target hosts; note VM targets must be created first (see
