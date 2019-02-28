@@ -3,6 +3,6 @@
 # define defaults for vars needed in this role
 arch: amd64
 flavor: hardened
-build: 20190217
+build: 20190227
 pipeline: staging
 

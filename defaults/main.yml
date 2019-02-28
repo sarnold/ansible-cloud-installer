@@ -1,3 +1,6 @@
 # non-arch specific vars go here
 
 ansible_debug_level: "{{ global_debug_level if global_debug_level else 2 | int }}"
+
+# override this with -e if target is mmcblk or other
+disk_name: "{{ 'vda' if ansible_system_vendor == 'QEMU' else 'sda' }}"
