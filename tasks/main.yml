@@ -9,13 +9,27 @@
   git:
     repo: git@github.com:teamorchard/orchardos-tools.git
     version: dev
-    dest: /root/orchardos-tools-dev
+    dest: /tmp/orchardos-tools-dev
     accept_hostkey: yes
   # ssh-agent doesn't allow key to pass through remote sudo commands
   # so this needs .ssh/config with "ForwardAgent yes" for each remote host
   become: no
+  register: clone_tools
 
-- debug: var=load_arch_vars
+- debug: var=clone_tools
+
+- name: synchronize tools clone to home dir
+  synchronize:
+    src: /tmp/orchardos-tools-dev
+    dest: /root/orchardos-tools-dev
+    rsync_opts:
+      - "--no-motd"
+      - "--exclude=.git"
+  delegate_to: "{{ inventory_hostname }}"
+  become: yes
+  register: sync_tools
+
+- debug: var=sync_tools
 
 - name: show gentoo arch
   debug: var=arch verbosity={{ ansible_debug_level }}
