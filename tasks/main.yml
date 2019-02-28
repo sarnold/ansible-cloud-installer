@@ -31,19 +31,3 @@
 
 - debug: var=sync_tools
 
-- name: show gentoo arch
-  debug: var=arch verbosity={{ ansible_debug_level }}
-  tags: debug_info
-
-- name: show ansible host
-  debug: var=ansible_hostname verbosity={{ ansible_debug_level }}
-  tags: debug_info
-
-- name: show ansible machine
-  debug: var=ansible_machine verbosity={{ ansible_debug_level }}
-  tags: debug_info
-
-- name: show ansible arch
-  debug: var=ansible_architecture verbosity={{ ansible_debug_level }}
-  tags: debug_info
-
