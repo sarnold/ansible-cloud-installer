@@ -3,3 +3,16 @@
 
   roles:
     - orchardos-role-installer
+
+  post_tasks:
+    - name: orchardos architecture debug information
+      vars:
+        msg: |
+          gentoo arch: {{ arch }}
+          ansible host: {{ ansible_hostname }}
+          ansible machine: {{ ansible_machine }}
+          ansible arch: {{ ansible_architecture }}
+      debug:
+        msg: "{{ msg.split('\n') }}"
+        verbosity: "{{ ansible_debug_level }}"
+      tags: debug_info
