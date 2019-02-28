@@ -1,6 +1,9 @@
 - hosts: all
   gather_facts: yes
 
+  vars:
+    global_debug_level: "{{ 0 | int }}"
+
   roles:
     - orchardos-role-installer
 
@@ -14,5 +17,5 @@
           ansible arch: {{ ansible_architecture }}
       debug:
         msg: "{{ msg.split('\n') }}"
-        verbosity: "{{ ansible_debug_level }}"
+        verbosity: "{{ global_debug_level }}"
       tags: debug_info
