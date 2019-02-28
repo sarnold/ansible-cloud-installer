@@ -1,18 +1,24 @@
 ---
 - set_fact: my_hostname={{lookup("pipe","hostname")}}
 
-- name; check for appleseed build location
-  stat: path=/home/hardware
-  register: home_hardware
-  when: my_hostname == 'appleseed'
-
-- debug: var=my_hostname
+- set_fact: my_username={{lookup("env","USER")}}
 
 - name: load architecture dependent variables
   include_vars: "{{ item }}"
   with_first_found:
     - "prerequisites-{{ ansible_machine }}.yml"
   register: load_arch_vars
+
+- set_fact:
+    build_tarball: "orchardos-{{arch}}-musl-{{flavor}}-{{pipeline}}-{{build}}.tar.xz"
+
+- set_fact:
+    prod_tarball: "orchardos-{{arch}}-musl-{{flavor}}-{{build}}.tar.xz"
+
+- set_fact:
+    release_tarball: "{{ prod_tarball if pipeline == 'prod' else build_tarball }}"
+
+- debug: var=release_tarball
 
 - name: Clone orchardos-tools dev branch into /root
   git:
@@ -30,12 +36,30 @@
 - name: synchronize tools clone to home dir
   synchronize:
     src: /tmp/orchardos-tools-dev
-    dest: /root/orchardos-tools-dev
+    dest: "{{ ansible_user_dir }}/orchardos-tools-dev"
     rsync_opts:
       - "--no-motd"
       - "--exclude=.git"
   delegate_to: "{{ inventory_hostname }}"
-  become: yes
+#  become: yes
   register: sync_tools
 
 - debug: var=sync_tools verbosity="{{ ansible_debug_level }}"
+
+- name: copy build tarball to target host
+  copy: |
+    src={{lookup('first_found', params, skip=true)}}
+    dest="{{ ansible_user_dir }}/{{ release_tarball }}"
+  vars:
+#    findme:
+#      - "/home/hardware/orchardos-{{ arch }}-tarball.tar.gz"
+#      - "/home/{{ my_username }}/orchardos-{{ arch }}-tarball.tar.gz"
+    params:
+      files:
+        - "{{ release_tarball }}"
+      paths:
+        - "/home/{{ my_username }}"
+        - /home/hardware
+  register: push_tarball
+
+- debug: var=push_tarball

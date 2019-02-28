@@ -30,8 +30,12 @@ Pre-requisites
 
 .. _remote-vm-access: https://github.com/teamorchard/docs/wiki/remote-vm-access
 
-Run the install playbook:
+Run the install playbook in check mode::
 
+  $ ansible-playbook -e "build=20190227 pipeline=dev" --check --diff local.yml
+
+If you pass a bad combination of ``build`` and ``pipeline`` the copy task
+will fail.
 
 Test with::
 
@@ -47,7 +51,7 @@ Verify the proper state afterwards::
 
   # ansible-playbook -u gentoo ./orchardos-role-installer/tests/test.yml --check --diff
 
-The default remote config looks like this::
+The default local config for pushing to remote hosts looks like this::
 
   $ cat $HOME/.ansible.cfg
   [defaults]
