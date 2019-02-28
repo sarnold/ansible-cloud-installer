@@ -1,5 +1,14 @@
 ---
-- name: load architecture dependent variables 
+- set_fact: my_hostname={{lookup("pipe","hostname")}}
+
+- name; check for appleseed build location
+  stat: path=/home/hardware
+  register: home_hardware
+  when: my_hostname == 'appleseed'
+
+- debug: var=my_hostname
+
+- name: load architecture dependent variables
   include_vars: "{{ item }}"
   with_first_found:
     - "prerequisites-{{ ansible_machine }}.yml"
@@ -16,7 +25,7 @@
   become: no
   register: clone_tools
 
-- debug: var=clone_tools
+- debug: var=clone_tools verbosity="{{ ansible_debug_level }}"
 
 - name: synchronize tools clone to home dir
   synchronize:
@@ -29,5 +38,4 @@
   become: yes
   register: sync_tools
 
-- debug: var=sync_tools
-
+- debug: var=sync_tools verbosity="{{ ansible_debug_level }}"
