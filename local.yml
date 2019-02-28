@@ -22,6 +22,7 @@
       vars:
         msg: |
           pipeline: {{ pipeline }}
+          tools branch: {{ tools_branch }}
           disk name: {{ disk_name }}
           gentoo arch: {{ arch }}
           ansible host: {{ ansible_hostname }}

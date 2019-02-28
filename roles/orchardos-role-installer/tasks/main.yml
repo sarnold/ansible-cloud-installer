@@ -20,11 +20,11 @@
 
 - debug: var=release_tarball
 
-- name: Clone orchardos-tools dev branch into /root
+- name: Clone orchardos-tools pipeline branch into /root
   git:
     repo: git@github.com:teamorchard/orchardos-tools.git
-    version: dev
-    dest: /tmp/orchardos-tools-dev
+    version: "{{ tools_branch }}"
+    dest: /tmp/orchardos-tools
     accept_hostkey: yes
   # ssh-agent doesn't allow key to pass through remote sudo commands
   # so this needs .ssh/config with "ForwardAgent yes" for each remote host
@@ -33,15 +33,15 @@
 
 - debug: var=clone_tools verbosity="{{ ansible_debug_level }}"
 
-- name: synchronize tools clone to home dir
+# sync pipeline branch to gentoo $HOME, omits .git dir
+- name: synchronize tools pipeline branch to home dir
   synchronize:
-    src: /tmp/orchardos-tools-dev
-    dest: "{{ ansible_user_dir }}/orchardos-tools-dev"
+    src: /tmp/orchardos-tools
+    dest: "{{ ansible_user_dir }}/orchardos-tools-{{ tools_branch }}"
     rsync_opts:
       - "--no-motd"
       - "--exclude=.git"
   delegate_to: "{{ inventory_hostname }}"
-#  become: yes
   register: sync_tools
 
 - debug: var=sync_tools verbosity="{{ ansible_debug_level }}"
@@ -57,9 +57,6 @@
     src={{lookup('first_found', params, skip=true)}}
     dest="{{ ansible_user_dir }}/{{ release_tarball }}"
   vars:
-#    findme:
-#      - "/home/hardware/orchardos-{{ arch }}-tarball.tar.gz"
-#      - "/home/{{ my_username }}/orchardos-{{ arch }}-tarball.tar.gz"
     params:
       files:
         - "{{ release_tarball }}"
