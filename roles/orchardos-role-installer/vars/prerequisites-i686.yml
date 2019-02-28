@@ -3,6 +3,6 @@
 # define defaults for vars needed in this role
 arch: x86
 flavor: vanilla
-build: 20190217
+build: 20190227
 pipeline: staging
 
