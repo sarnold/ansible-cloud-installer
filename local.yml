@@ -8,13 +8,25 @@
     - orchardos-role-installer
 
   post_tasks:
-    - name: orchardos architecture debug information
+    - name: deploy debug information (local)
       vars:
         msg: |
+          local username: {{ my_username }}
+          local hostname: {{ my_hostname }}
+      debug:
+        msg: "{{ msg.split('\n') }}"
+        verbosity: "{{ global_debug_level }}"
+      tags: debug_info
+
+    - name: orchardos architecture debug information (remote)
+      vars:
+        msg: |
+          pipeline: {{ pipeline }}
           gentoo arch: {{ arch }}
           ansible host: {{ ansible_hostname }}
           ansible machine: {{ ansible_machine }}
           ansible arch: {{ ansible_architecture }}
+          release_tarball: {{ release_tarball }}
       debug:
         msg: "{{ msg.split('\n') }}"
         verbosity: "{{ global_debug_level }}"
