@@ -67,3 +67,16 @@
   register: push_tarball
 
 - debug: var=push_tarball
+
+- name: run orchardos install script
+  shell: /bin/bash {{ tools_path }}/scripts/{{ install_script }} {{ disk_name }} {{ build_arg }}
+  vars:
+    tools_path: "{{ ansible_user_dir }}/orchardos-tools-{{ tools_branch }}"
+    install_script: "ab-root_install_grub-csm-boot.sh"
+    target_name: "{{ posname if posname else '' }}"
+    offline_install: "{{ offline }}"
+    use_geoip: "{{ geoip }}"
+  environment:
+    SET_HOSTNAME: "{{ target_name }}"
+    SET_GEOIP_DATA: "{{ use_geoip }}"
+    OFFLINE: "{{ offline_install }}"
