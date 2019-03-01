@@ -18,7 +18,7 @@
 - set_fact:
     release_tarball: "{{ prod_tarball if pipeline == 'prod' else build_tarball }}"
 
-- debug: var=release_tarball
+- debug: var=release_tarball verbosity="{{ ansible_debug_level }}"
 
 - name: Clone orchardos-tools {{ pipeline }} branch into /tmp
   git:
@@ -51,7 +51,7 @@
   stat: path=/mnt/stick/deploy/{{ release_tarball }}
   register: deploy_file
 
-- debug: var=deploy_file
+- debug: var=deploy_file verbosity="{{ ansible_debug_level }}"
 
 - name: copy build tarball to target host
   copy: |
@@ -67,7 +67,7 @@
   when: deploy_file.stat.exists == false
   register: push_tarball
 
-- debug: var=push_tarball
+- debug: var=push_tarball verbosity="{{ ansible_debug_level }}"
 
 - name: run orchardos install script
   shell: /bin/bash {{ tools_path }}/scripts/{{ install_script }} {{ disk_name }} {{ build_arg }}
@@ -86,4 +86,4 @@
   when: install_log_path.stat.exists == false
   register: install_cmd
 
-- debug: var=install_cmd
+- debug: var=install_cmd verbosity="{{ ansible_debug_level }}"
