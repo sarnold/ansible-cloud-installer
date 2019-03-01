@@ -5,3 +5,7 @@ tools_branch: "{{ 'dev' if pipeline == 'dev' else 'prod' }}"
 
 # override this with -e if target disk is mmcblk or other
 disk_name: "{{ 'vda' if ansible_system_vendor == 'QEMU' else 'sda' }}"
+
+build_arg: "{{ build if pipeline == 'prod' else release_tarball }}"
+
+posname: false

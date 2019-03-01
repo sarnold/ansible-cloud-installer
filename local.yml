@@ -33,3 +33,24 @@
         msg: "{{ msg.split('\n') }}"
         verbosity: "{{ global_debug_level }}"
       tags: debug_info
+
+    - name: install overrides debug information (internal)
+      vars:
+        msg: |
+            SET_HOSTNAME: "{{ target_name }}"
+            SET_GEOIP_DATA: "{{ use_geoip }}"
+            OFFLINE: "{{ offline_install }}"
+      debug:
+        msg: "{{ msg.split('\n') }}"
+        verbosity: "{{ global_debug_level }}"
+      tags: debug_info
+
+    - name: install args debug info
+      vars:
+        msg: |
+          target disk: {{ disk_name }}
+          build argument: {{ build_arg }}
+      debug:
+        msg: "{{ msg.split('\n') }}"
+        verbosity: "{{ global_debug_level }}"
+      tags: debug_info

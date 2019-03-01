@@ -1,8 +1,8 @@
 # install orchardos on different targets and architectures
 
 # define defaults for vars needed in this role
+# note `build` is a required arg value, but all can be set as needed
 arch: amd64
 flavor: hardened
-build: 20190227
-pipeline: staging
-
+build: None
+pipeline: prod
