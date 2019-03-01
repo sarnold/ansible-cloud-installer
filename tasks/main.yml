@@ -20,7 +20,7 @@
 
 - debug: var=release_tarball
 
-- name: Clone orchardos-tools pipeline branch into /root
+- name: Clone orchardos-tools {{ pipeline }} branch into /tmp
   git:
     repo: git@github.com:teamorchard/orchardos-tools.git
     version: "{{ tools_branch }}"
@@ -34,14 +34,15 @@
 - debug: var=clone_tools verbosity="{{ ansible_debug_level }}"
 
 # sync pipeline branch to gentoo $HOME, omits .git dir
-- name: synchronize tools pipeline branch to home dir
+- name: synchronize tools {{ pipeline }} branch to home dir
   synchronize:
     src: /tmp/orchardos-tools
-    dest: "{{ ansible_user_dir }}/orchardos-tools-{{ tools_branch }}"
+    dest: "{{ ansible_user_dir }}"
     rsync_opts:
       - "--no-motd"
       - "--exclude=.git"
   delegate_to: "{{ inventory_hostname }}"
+  when: not ansible_check_mode
   register: sync_tools
 
 - debug: var=sync_tools verbosity="{{ ansible_debug_level }}"
@@ -61,8 +62,8 @@
       files:
         - "{{ release_tarball }}"
       paths:
-        - "/home/{{ my_username }}"
         - /home/hardware
+        - "/home/{{ my_username }}"
   when: deploy_file.stat.exists == false
   register: push_tarball
 
@@ -71,12 +72,18 @@
 - name: run orchardos install script
   shell: /bin/bash {{ tools_path }}/scripts/{{ install_script }} {{ disk_name }} {{ build_arg }}
   vars:
-    tools_path: "{{ ansible_user_dir }}/orchardos-tools-{{ tools_branch }}"
+    tools_path: "{{ ansible_user_dir }}/orchardos-tools"
     install_script: "ab-root_install_grub-csm-boot.sh"
-    target_name: "{{ posname if posname else '' }}"
-    offline_install: "{{ offline }}"
+    target_name: "{{ tgt_name  }}"
+    offline_install: "{{ offline_yes }}"
     use_geoip: "{{ geoip }}"
   environment:
     SET_HOSTNAME: "{{ target_name }}"
     SET_GEOIP_DATA: "{{ use_geoip }}"
     OFFLINE: "{{ offline_install }}"
+    I_KNOW_WHAT_IM_DOING: 'true'
+  become: yes
+  when: install_log_path.stat.exists == false
+  register: install_cmd
+
+- debug: var=install_cmd
