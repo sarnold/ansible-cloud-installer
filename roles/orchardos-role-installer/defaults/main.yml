@@ -8,4 +8,6 @@ disk_name: "{{ 'vda' if ansible_system_vendor == 'QEMU' else 'sda' }}"
 
 build_arg: "{{ build if pipeline == 'prod' else release_tarball }}"
 
-posname: false
+tgt_name: "{{ posname if posname is defined else '' }}"
+offline_yes: "{{ 'true' if offline is defined else 'false' }}"
+geoip: 'true'

@@ -4,6 +4,21 @@
   vars:
     global_debug_level: "{{ 0 | int }}"
 
+  pre_tasks:
+    # this means we're not running the iso installer
+    - name: check for install logs
+      stat: path=/var/log/install
+      register: install_log_path
+
+    - name: validate input
+      assert:
+        that:
+          - build is defined
+          - build != 'None'
+        fail_msg: "A build date is required for the 'build' arg."
+        success_msg: "Make sure the 'build' and 'pipeline' args match the correct file"
+      run_once: yes
+
   roles:
     - orchardos-role-installer
 
@@ -37,9 +52,9 @@
     - name: install overrides debug information (internal)
       vars:
         msg: |
-            SET_HOSTNAME: "{{ target_name }}"
-            SET_GEOIP_DATA: "{{ use_geoip }}"
-            OFFLINE: "{{ offline_install }}"
+            SET_HOSTNAME: "{{ tgt_name }}"
+            SET_GEOIP_DATA: "{{ geoip }}"
+            OFFLINE: "{{ offline_yes }}"
       debug:
         msg: "{{ msg.split('\n') }}"
         verbosity: "{{ global_debug_level }}"
