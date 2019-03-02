@@ -1,0 +1,6 @@
+[pos]
+192.168.122.14 posname=nerdboy-amd64-vm06 is_vm=true ansible_user=gentoo
+192.168.122.5 posname=nerdboy-amd64-vm07 is_vm=true ansible_user=gentoo
+
+[vmhost]
+192.168.122.1
