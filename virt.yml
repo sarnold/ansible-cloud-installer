@@ -1,4 +1,4 @@
-- hosts: appleseed
+- hosts: vmhost
   gather_facts: yes
 
   vars:
@@ -8,15 +8,8 @@
   pre_tasks:
     - name: validate input
       assert:
-        that: posname != 'None' or host_list_csv is defined
-        fail_msg: "Requires extra arg 'posname' or 'host_list_csv' on cmd line"
-
-    - name: generate host list from csv string
-      set_fact:
-        host_list: "{{ host_list_csv.split(',') | list }}"
-      when: host_list_csv is defined
-
-    - debug: var=host_list
+        that: posname != 'None'
+        fail_msg: "Requires extra arg 'posname' on cmd line or set in hosts file."
 
   tasks:
     - name: debug information (local)
@@ -27,11 +20,6 @@
         msg: "{{ msg.split('\n') }}"
         verbosity: "{{ global_debug_level }}"
       tags: debug_info
-
-    - name: set VM {{ posname }} state to running
-      virt:
-        name: "{{ posname }}"
-        state: running
 
     - name: check VM {{ posname }} status
       virt:
@@ -44,3 +32,10 @@
       register: info_result
 
     - debug: var=info_result verbosity="{{ global_debug_level }}"
+
+    - name: set VM {{ posname }} state to running
+      virt:
+        name: "{{ posname }}"
+        state: running
+
+

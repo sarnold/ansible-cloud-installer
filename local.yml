@@ -1,8 +1,10 @@
-- hosts: pos
+- name: PoS commands (remote)
+  hosts: pos
   gather_facts: yes
 
   vars:
     global_debug_level: "{{ 0 | int }}"
+    is_vm: "{{ false | bool }}"
 
   pre_tasks:
     # this means we're not running the iso installer
@@ -77,3 +79,41 @@
         fail_msg: "install_complete flag is missing! check your install log."
         success_msg: "install_complete flag found, okay to reboot..."
       when: not ansible_check_mode
+
+- name: vmhost commands (local)
+  hosts: vmhost
+  gather_facts: yes
+
+  pre_tasks:
+    - name: validate input
+      assert:
+        that: posname != 'None'
+        fail_msg: "Requires extra arg 'posname' on cmd line or set in hosts file."
+        success_msg: "Continuing with VM restart commands..."
+      when: is_vm
+
+    - name: check VM {{ posname }} status
+      virt:
+        name: "{{ posname }}"
+        command: status
+      when: is_vm
+
+    - name: set VM {{ posname }} state to shutdown
+      virt:
+        name: "{{ posname }}"
+        state: shutdown
+      when: is_vm
+
+    - name: check VM {{ posname }} status
+      virt:
+        name: "{{ posname }}"
+        command: status
+      when: is_vm
+
+    - name: set VM {{ posname }} state to running
+      virt:
+        name: "{{ posname }}"
+        state: running
+      when: is_vm
+
+
