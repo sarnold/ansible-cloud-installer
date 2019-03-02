@@ -2,6 +2,3 @@
 192.168.122.201 posname=nerdboy-amd64-vm06 ansible_user=gentoo
 192.168.122.89 posname=nerdboy-amd64-vm07 ansible_user=gentoo
 
-[vmhost]
-#appleseed VM net default
-192.168.122.1

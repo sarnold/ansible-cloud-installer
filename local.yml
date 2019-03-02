@@ -3,7 +3,7 @@
   gather_facts: yes
 
   vars:
-    global_debug_level: "{{ 0 | int }}"
+    global_debug_level: "{{ 2 | int }}"
     is_vm: "{{ false | bool }}"
 
   pre_tasks:
@@ -84,36 +84,48 @@
   hosts: vmhost
   gather_facts: yes
 
+  vars:
+    global_debug_level: "{{ 0 | int }}"
+
   pre_tasks:
     - name: validate input
       assert:
-        that: posname != 'None'
-        fail_msg: "Requires extra arg 'posname' on cmd line or set in hosts file."
+        that: is_vm
+        fail_msg: "Requires extra arg 'is_vm=true' on cmd line!!"
         success_msg: "Continuing with VM restart commands..."
-      when: is_vm
+      run_once: yes
 
-    - name: check VM {{ posname }} status
-      virt:
-        name: "{{ posname }}"
-        command: status
-      when: is_vm
+    - debug: var=groups.pos verbosity="{{ global_debug_level }}"
 
-    - name: set VM {{ posname }} state to shutdown
+    - name: show me posname
+      debug: var=hostvars[item].posname verbosity="{{ global_debug_level }}"
+      with_items: "{{ groups.pos }}"
+
+    - name: set VM state to shutdown
       virt:
-        name: "{{ posname }}"
+        name: "{{ hostvars[item].posname }}"
         state: shutdown
+      with_items: "{{ groups.pos }}"
       when: is_vm
 
-    - name: check VM {{ posname }} status
+    - name: check VM status
       virt:
-        name: "{{ posname }}"
+        name: "{{ hostvars[item].posname }}"
         command: status
+      with_items: "{{ groups.pos }}"
       when: is_vm
 
-    - name: set VM {{ posname }} state to running
+    - name: set VM state to running
       virt:
-        name: "{{ posname }}"
+        name: "{{ hostvars[item].posname }}"
         state: running
+      with_items: "{{ groups.pos }}"
       when: is_vm
 
+    - name: check VM status
+      virt:
+        name: "{{ hostvars[item].posname }}"
+        command: status
+      with_items: "{{ groups.pos }}"
+      when: is_vm
 
