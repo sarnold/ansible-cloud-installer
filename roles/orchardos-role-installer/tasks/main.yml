@@ -86,4 +86,11 @@
   when: install_log_path.stat.exists == false
   register: install_cmd
 
-- debug: var=install_cmd verbosity="{{ ansible_debug_level }}"
+- debug: var=install_cmd.stdout_lines verbosity="{{ ansible_debug_level }}"
+
+- name: check for install done flag
+  stat: path=/tmp/install_complete
+  register: install_complete
+
+- debug: var=install_complete verbosity="{{ ansible_debug_level }}"
+

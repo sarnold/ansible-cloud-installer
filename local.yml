@@ -1,4 +1,4 @@
-- hosts: all
+- hosts: pos
   gather_facts: yes
 
   vars:
@@ -32,6 +32,7 @@
         msg: "{{ msg.split('\n') }}"
         verbosity: "{{ global_debug_level }}"
       tags: debug_info
+      run_once: yes
 
     - name: orchardos architecture debug information (remote)
       vars:
@@ -68,3 +69,11 @@
         msg: "{{ msg.split('\n') }}"
         verbosity: "{{ global_debug_level }}"
       tags: debug_info
+
+    - name: validate install script completed
+      assert:
+        that:
+          - install_complete.stat.exists == true
+        fail_msg: "install_complete flag is missing! check your install log."
+        success_msg: "install_complete flag found, okay to reboot..."
+      when: not ansible_check_mode
