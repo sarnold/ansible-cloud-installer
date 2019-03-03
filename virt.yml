@@ -5,37 +5,59 @@
     global_debug_level: "{{ 0 | int }}"
     posname: None
 
-  pre_tasks:
-    - name: validate input
-      assert:
-        that: posname != 'None'
-        fail_msg: "Requires extra arg 'posname' on cmd line or set in hosts file."
-
   tasks:
-    - name: debug information (local)
+    - name: get list of available VMs
+      virt:
+        command: list_vms
+      register: vm_list
+
+    - name: show all VMs
+      debug: var=vm_list
+
+    - name: show my VMs
+      debug: var=hostvars[item].posname verbosity="{{ global_debug_level }}"
+      with_items: "{{ groups.pos }}"
+
+    - name: status of VM
+      virt:
+        name: "{{ hostvars[item].posname }}"
+        command: status
+      with_items: "{{ groups.pos }}"
+      register: vm_status
+
+    - name: get VM display port
+      command: virsh vncdisplay "{{ hostvars[item].posname }}"
+      with_items: "{{ groups.pos }}"
+      register: get_port
+      become: yes
+      changed_when: False
+
+    - debug: var=get_port verbosity="{{ global_debug_level }}"
+
+    - name: show VM display port for each IP (with .results)
       vars:
         msg: |
-          vm name: {{ posname }}
+          VM name is {{ item.cmd[2] }}
+          VNC port is {{ item.stdout }}
+          IPv4 addr is {{ item.item }}
       debug:
         msg: "{{ msg.split('\n') }}"
         verbosity: "{{ global_debug_level }}"
+      with_items: "{{ get_port.results }}"
       tags: debug_info
 
-    - name: check VM {{ posname }} status
-      virt:
-        name: "{{ posname }}"
-        command: status
+    - name: show VM display port (with_together)
+      debug: msg="port {{ item.0 }} is owned by {{ item.1 }}" verbosity="{{ global_debug_level }}"
+      with_together:
+        - "{{ get_port.results|map(attribute='stdout')|list }}"
+        - "{{ get_port.results|map(attribute='item')|list }}"
+      tags: debug_info
 
-    - name: get all info on VM guests
-      virt:
-        command: info
-      register: info_result
-
-    - debug: var=info_result verbosity="{{ global_debug_level }}"
-
-    - name: set VM {{ posname }} state to running
-      virt:
-        name: "{{ posname }}"
-        state: running
-
+    - name: show VM display port (jinja template)
+      debug:
+        msg: "{% set output = [] %}\
+          {% for x in get_port.results %}\
+            {{ output.append( x.cmd[2] ~ ' is on ' ~ x.item ~ ' and port ' ~ x.stdout ) }}\
+          {% endfor %}\
+          {{output}}"
 

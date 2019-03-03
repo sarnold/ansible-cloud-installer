@@ -86,8 +86,20 @@
 
   vars:
     global_debug_level: "{{ 2 | int }}"
+    is_vm: "{{ false | bool }}"
 
   pre_tasks:
+    - name: check whether to continue
+      vars:
+        msg: |
+          value of is_vm: {{ is_vm }}
+          This play will stop when is_vm is false...
+      debug:
+        msg: "{{ msg.split('\n') }}"
+
+    - meta: end_play
+      when: not is_vm
+
     - name: validate input
       assert:
         that: is_vm
