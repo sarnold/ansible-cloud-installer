@@ -1,4 +1,4 @@
-- name: PoS commands (remote)
+- name: PoS installer commands (remote)
   hosts: pos
   gather_facts: yes
 
@@ -85,7 +85,7 @@
   gather_facts: yes
 
   vars:
-    global_debug_level: "{{ 0 | int }}"
+    global_debug_level: "{{ 2 | int }}"
 
   pre_tasks:
     - name: validate input
@@ -93,7 +93,6 @@
         that: is_vm
         fail_msg: "Requires extra arg 'is_vm=true' on cmd line!!"
         success_msg: "Continuing with VM restart commands..."
-      run_once: yes
 
     - debug: var=groups.pos verbosity="{{ global_debug_level }}"
 
@@ -122,10 +121,13 @@
       with_items: "{{ groups.pos }}"
       when: is_vm
 
-    - name: check VM status
+    - name: show my VMs
+      debug: var=hostvars[item].posname verbosity="{{ global_debug_level }}"
+      with_items: "{{ groups.pos }}"
+
+    - name: status of VMs being rebooted (wait for next boot)
       virt:
         name: "{{ hostvars[item].posname }}"
         command: status
       with_items: "{{ groups.pos }}"
       when: is_vm
-
