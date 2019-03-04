@@ -34,11 +34,12 @@
     - name: get VM display port
       command: virsh vncdisplay "{{ hostvars[item].posname }}"
       with_items: "{{ groups.pos }}"
+      check_mode: no
       register: get_port
       become: yes
       changed_when: False
 
-    - debug: var=get_port verbosity="{{ global_debug_level }}"
+    - debug: var=get_port verbosity=3
 
     - name: show VM display port for each IP (with .results)
       vars:
