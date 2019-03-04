@@ -148,6 +148,7 @@
       command: virsh vncdisplay "{{ hostvars[item].posname }}"
       with_items: "{{ groups.pos }}"
       register: get_port
+      check_mode: no
       until: get_port is succeeded
       retries: 5
       delay: 5

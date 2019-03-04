@@ -1,0 +1,73 @@
+- hosts: vmhost
+  gather_facts: yes
+
+  # This playbook requires `posname` to be set via extra_args or else in
+  # your ansible hosts file for at least one VM host.
+  #
+  # The VM name is set by the `mk-vm-orchard.sh` script (or `virt-install`)
+  # and is recommended as the VM hostname.  The ansible-installer playbook
+  # can use `posname=<your_vm_name>` for the hostname if desired.
+  vars:
+    global_debug_level: "{{ 0 | int }}"
+    is_vm: "{{ false | bool }}"
+#    posname_is_vm: "{{ false | bool }}"
+#    posname: None
+
+  pre_tasks:
+    - name: get list of available VMs
+      virt:
+        command: list_vms
+      register: vm_host
+      check_mode: no
+
+    - set_fact:
+        is_not_vm: "{{ hostvars[item].posname not in vm_host.list_vms }}"
+      changed_when: hostvars[item].posname not in vm_host.list_vms
+      with_items: "{{ groups.pos }}"
+
+#    - name: show check result for matching VM and posnames from hosts file
+#      debug: var=is_not_vm verbosity="{{ global_debug_level }}"
+#      with_items: "{{ groups.pos }}"
+
+  tasks:
+    - name: show existing virt VMs
+      debug: var=vm_host.list_vms
+
+    - name: show my VM posnames (from hosts file)
+      debug: var=hostvars[item].posname verbosity="{{ global_debug_level }}"
+      with_items: "{{ groups.pos }}"
+
+    - name: validate or fail play if matching posnames are not found
+      fail:
+        msg: "{{ item }} not found in VM list!!  Check your hosts file."
+      when: hostvars[item].posname not in vm_host.list_vms and is_vm
+      with_items: "{{ groups.pos }}"
+
+    - name: status of VM
+      virt:
+        name: "{{ hostvars[item].posname }}"
+        command: status
+      with_items: "{{ groups.pos }}"
+      register: vm_status
+      when: is_vm
+
+    - name: get VM display port
+      command: virsh vncdisplay "{{ hostvars[item].posname }}"
+      with_items: "{{ groups.pos }}"
+      register: get_port
+      become: yes
+      changed_when: False
+      when: is_vm
+
+    - debug: var=get_port verbosity="{{ global_debug_level }}"
+      when: is_vm
+
+    - name: show VM addr and display ports per VM
+      debug:
+        msg: "{% set output = [] %}\
+          {% for x in get_port.results %}\
+            {{ output.append( x.cmd[2] ~ ' is on ' ~ x.item ~ ' and port ' ~ x.stdout ) }}\
+          {% endfor %}\
+          {{output}}"
+      when: is_vm
+
