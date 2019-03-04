@@ -1,6 +1,12 @@
 - hosts: vmhost
   gather_facts: yes
 
+  # This playbook requires `posname` to be set via extra_args or else in
+  # your ansible hosts file for at least one VM host.
+  #
+  # The VM name is set by the `mk-vm-orchard.sh` script (or `virt-install`)
+  # and is recommended as the VM hostname.  The ansible-installer playbook
+  # can use the `posname=<your_vm_name>` for the hostname if desired.
   vars:
     global_debug_level: "{{ 0 | int }}"
     posname: None
@@ -60,4 +66,3 @@
             {{ output.append( x.cmd[2] ~ ' is on ' ~ x.item ~ ' and port ' ~ x.stdout ) }}\
           {% endfor %}\
           {{output}}"
-

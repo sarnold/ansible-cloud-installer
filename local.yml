@@ -143,3 +143,21 @@
         command: status
       with_items: "{{ groups.pos }}"
       when: is_vm
+
+    - name: get VM display port
+      command: virsh vncdisplay "{{ hostvars[item].posname }}"
+      with_items: "{{ groups.pos }}"
+      register: get_port
+      until: get_port is succeeded
+      retries: 5
+      delay: 5
+      become: yes
+      changed_when: False
+
+    - name: show IPv4 and display port for each VM
+      debug:
+        msg: "{% set output = [] %}\
+          {% for x in get_port.results %}\
+            {{ output.append( x.cmd[2] ~ ' is on addr ' ~ x.item ~ ' and port ' ~ x.stdout ) }}\
+          {% endfor %}\
+          {{output}}"
