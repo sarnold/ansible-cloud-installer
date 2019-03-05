@@ -14,6 +14,8 @@
 #    posname: None
 
   pre_tasks:
+    - set_fact: my_username={{lookup("env","USER")}}
+
     - name: get list of available VMs
       virt:
         command: list_vms
@@ -71,5 +73,14 @@
             {{ output.append( x.cmd[2] ~ ' is on ' ~ x.item ~ ' and port ' ~ x.stdout ) }}\
           {% endfor %}\
           {{output}}"
-      when: is_vm
+      when:
+        - is_vm
+        - not ansible_check_mode
+
+    - name: remove IPs in ansible hosts from ssh known_hosts file
+      lineinfile:
+        path: /home/{{ my_username }}/.ssh/known_hosts
+        regexp: '^{{ item }}'
+        state: absent
+      with_items: "{{ groups.pos }}"
 
