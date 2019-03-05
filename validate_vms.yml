@@ -38,9 +38,11 @@
       with_items: "{{ groups.pos }}"
 
     - name: validate or fail play if matching posnames are not found
-      fail:
-        msg: "{{ item }} not found in VM list!!  Check your hosts file."
-      when: hostvars[item].posname not in vm_host.list_vms and is_vm
+      assert:
+        that:
+          - ( hostvars[item].posname in vm_host.list_vms )
+        fail_msg: "{{ item }} not found in VM list!!  Check your hosts file."
+        success_msg: "{{ item }} was found in VM list, continuing..."
       with_items: "{{ groups.pos }}"
 
     - name: status of VM

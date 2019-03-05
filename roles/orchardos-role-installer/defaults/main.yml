@@ -3,6 +3,12 @@
 ansible_debug_level: "{{ global_debug_level if global_debug_level else 2 | int }}"
 tools_branch: "{{ 'dev' if pipeline == 'dev' else 'prod' }}"
 
+build_name: "{{ hostvars[item].build }}"
+build_branch: "{{ hostvars[item].pipeline }}"
+
+build: "{{ build_name if build_name is defined else 'None' }}"
+pipeline: "{{ build_branch if build_branch is defined else 'None' }}"
+
 # override this with -e if target disk is mmcblk or other
 disk_name: "{{ 'vda' if ansible_system_vendor == 'QEMU' else 'sda' }}"
 

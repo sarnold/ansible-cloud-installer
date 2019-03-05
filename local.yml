@@ -3,8 +3,9 @@
   gather_facts: yes
 
   vars:
-    global_debug_level: "{{ 2 | int }}"
+    global_debug_level: "{{ 0 | int }}"
     is_vm: "{{ false | bool }}"
+    arch: "{{ build_arch if build_arch == 'amd64' else ansible_machine }}"
 
   pre_tasks:
     # this means we're not running the iso installer
@@ -41,11 +42,12 @@
         msg: |
           pipeline: {{ pipeline }}
           tools branch: {{ tools_branch }}
-          gentoo arch: {{ arch }}
+          gentoo arch: {{ build_arch }}
+          tarball arch: {{ arch }}
+          release_tarball: {{ release_tarball }}
           ansible host: {{ ansible_hostname }}
           ansible machine: {{ ansible_machine }}
           ansible arch: {{ ansible_architecture }}
-          release_tarball: {{ release_tarball }}
       debug:
         msg: "{{ msg.split('\n') }}"
         verbosity: "{{ global_debug_level }}"
@@ -97,6 +99,9 @@
       debug:
         msg: "{{ msg.split('\n') }}"
 
+    - pause:
+        seconds: 5
+
     - meta: end_play
       when: not is_vm
 
@@ -143,6 +148,10 @@
         command: status
       with_items: "{{ groups.pos }}"
       when: is_vm
+
+    - pause:
+        seconds: 15
+        prompt: "Pause for 15 seconds before re-connecting..."
 
     - name: get VM display port
       command: virsh vncdisplay "{{ hostvars[item].posname }}"

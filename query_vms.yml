@@ -1,0 +1,92 @@
+- hosts: vmhost
+  gather_facts: yes
+
+  # This playbook looks at VM domains and checks for names matching the
+  # the current username (this conforms to the default naming of VM
+  # domains created with the `mk-vm-orchard.sh` script).  If found,
+  # the VM names, IPv4 addresses, and VNC port will be displayed.
+
+  # The VM name is set by the `mk-vm-orchard.sh` script (or `virt-install`)
+  # and is recommended as the VM hostname.  The ansible-installer playbook
+  # can use the `posname=<your_vm_name>` for the hostname if desired.
+  vars:
+    global_debug_level: "{{ 0 | int }}"
+
+  tasks:
+    - set_fact: my_username={{lookup("env","USER")}}
+
+    - name: get list of available VMs
+      virt:
+        command: list_vms
+      register: vm_host
+
+    - name: show all VMs
+      debug: var=vm_host
+
+    - name: check for user VM names
+      set_fact: user_vm="{{ user_vm|default([]) + [ item ] }}"
+      with_items: "{{ vm_host.list_vms }}"
+      when: item is search(my_username)
+
+    - name: whose VMs are these VMs?
+      debug: var=user_vm verbosity="{{ global_debug_level }}"
+
+    - fail:
+        msg: "No user VM names found!!  Did you create your VMs yet?"
+      when: user_vm is not defined
+
+    - name: status of VM
+      virt:
+        name: "{{ item }}"
+        command: status
+      with_items: "{{ user_vm }}"
+      register: vm_status
+      when: user_vm is defined
+
+    - name: get VM display port
+      command: virsh vncdisplay "{{ item }}"
+      with_items: "{{ user_vm }}"
+      check_mode: no
+      register: get_port
+      become: yes
+      changed_when: False
+      when: user_vm is defined
+
+    - debug: var=get_port verbosity=0
+
+    - name: get VM IP address
+      command: virsh domifaddr "{{ item }}"
+      with_items: "{{ user_vm }}"
+      check_mode: no
+      register: get_addr
+      become: yes
+      changed_when: False
+      when: user_vm is defined
+
+    - debug: var=get_addr verbosity=0
+
+    - name: show VM display port
+      debug:
+        msg: "{% set output = [] %}\
+          {% for x in get_port.results %}\
+            {{ output.append( x.cmd[2] ~ ' is on VNC port ' ~ x.stdout ) }}\
+          {% endfor %}\
+          {{output}}"
+      when: user_vm is defined
+
+    - name: show VM network info
+      debug:
+        msg: "{% set output = [] %}\
+          {% for x in get_addr.results %}\
+            {{ output.append( x.cmd[2] ~ ' is on: ' ~ x.stdout_lines[2] ) }}\
+          {% endfor %}\
+          {{output}}"
+      when: user_vm is defined
+
+    - name: display VM discovery message
+      debug:
+        msg:
+          - 'We found some user VMs!  If these are your VMs:'
+          - '- add the IP address and VM names to .ansible.cfg'
+          - '- add the host block with ForwardAgent to your .ssh/config'
+      when: user_vm is defined
