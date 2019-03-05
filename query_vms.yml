@@ -9,6 +9,9 @@
   # The VM name is set by the `mk-vm-orchard.sh` script (or `virt-install`)
   # and is recommended as the VM hostname.  The ansible-installer playbook
   # can use the `posname=<your_vm_name>` for the hostname if desired.
+  #
+  # NOTE: if `show VM network info` task fails, you have inactive VM images
+
   vars:
     global_debug_level: "{{ 0 | int }}"
 
@@ -28,12 +31,12 @@
       with_items: "{{ vm_host.list_vms }}"
       when: item is search(my_username)
 
-    - name: whose VMs are these VMs?
-      debug: var=user_vm verbosity="{{ global_debug_level }}"
-
     - fail:
         msg: "No user VM names found!!  Did you create your VMs yet?"
       when: user_vm is not defined
+
+    - name: whose VMs are these VMs?
+      debug: var=user_vm verbosity="{{ global_debug_level }}"
 
     - name: status of VM
       virt:
@@ -51,6 +54,7 @@
       become: yes
       changed_when: False
       when: user_vm is defined
+      failed_when: false
 
     - debug: var=get_port verbosity=0
 
@@ -62,6 +66,7 @@
       become: yes
       changed_when: False
       when: user_vm is defined
+      failed_when: false
 
     - debug: var=get_addr verbosity=0
 

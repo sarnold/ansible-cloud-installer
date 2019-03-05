@@ -8,6 +8,14 @@
     arch: "{{ build_arch if build_arch == 'amd64' else ansible_machine }}"
 
   pre_tasks:
+    - debug: var=pubkey verbosity="{{ global_debug_level }}"
+
+    - authorized_key:
+        user: remote_user_name
+        state: present
+        key: "{{ lookup('file', pubkey) }}"
+      when: not ansible_check_mode
+
     # this means we're not running the iso installer
     - name: check for install logs
       stat: path=/var/log/install

@@ -1,5 +1,9 @@
 # non-arch specific vars go here
 
+my_hostname: "{{lookup('pipe','hostname')}}"
+my_username: "{{lookup('env','USER')}}"
+pubkey: /home/{{ my_username }}/.ssh/id_rsa.pub
+
 ansible_debug_level: "{{ global_debug_level if global_debug_level else 2 | int }}"
 tools_branch: "{{ 'dev' if pipeline == 'dev' else 'prod' }}"
 
