@@ -49,6 +49,7 @@
 
 - name: check deploy dir before copy
   stat: path=/mnt/stick/deploy/{{ release_tarball }}
+  check_mode: no
   register: deploy_file
 
 - debug: var=deploy_file verbosity="{{ ansible_debug_level }}"
