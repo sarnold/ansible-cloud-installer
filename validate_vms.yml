@@ -2,7 +2,9 @@
   gather_facts: yes
 
   # This playbook requires `posname` to be set via extra_args or else in
-  # your ansible hosts file for at least one VM host.
+  # your ansible hosts file for at least one VM host.  If unsure about VM
+  # names, run the `query_vms.yml` playbook first, then edit your ansible
+  # hosts file.
   #
   # The VM name is set by the `mk-vm-orchard.sh` script (or `virt-install`)
   # and is recommended as the VM hostname.  The ansible-installer playbook
@@ -26,10 +28,6 @@
         is_not_vm: "{{ hostvars[item].posname not in vm_host.list_vms }}"
       changed_when: hostvars[item].posname not in vm_host.list_vms
       with_items: "{{ groups.pos }}"
-
-#    - name: show check result for matching VM and posnames from hosts file
-#      debug: var=is_not_vm verbosity="{{ global_debug_level }}"
-#      with_items: "{{ groups.pos }}"
 
   tasks:
     - name: show existing virt VMs
@@ -83,4 +81,3 @@
         regexp: '^{{ item }}'
         state: absent
       with_items: "{{ groups.pos }}"
-
