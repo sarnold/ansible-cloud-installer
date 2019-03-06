@@ -8,14 +8,6 @@
     arch: "{{ build_arch if build_arch == 'amd64' else ansible_machine }}"
 
   pre_tasks:
-    - debug: var=pubkey verbosity="{{ global_debug_level }}"
-
-    - authorized_key:
-        user: remote_user_name
-        state: present
-        key: "{{ lookup('file', pubkey) }}"
-      when: not ansible_check_mode
-
     # this means we're not running the iso installer
     - name: check for install logs
       stat: path=/var/log/install
@@ -133,6 +125,10 @@
       with_items: "{{ groups.pos }}"
       when: is_vm
 
+    - pause:
+        seconds: 10
+        prompt: "Waiting 10 seconds for VM shutdown"
+
     - name: check VM status
       virt:
         name: "{{ hostvars[item].posname }}"
@@ -160,7 +156,7 @@
 
     - pause:
         seconds: 15
-        prompt: "Pause for 15 seconds before re-connecting..."
+        prompt: "Waiting 15 seconds before re-connecting"
 
   post_tasks:
     - name: get VM display port

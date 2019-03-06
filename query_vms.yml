@@ -14,6 +14,7 @@
 
   vars:
     global_debug_level: "{{ 0 | int }}"
+    cfg_update: "{{ 'false' | bool }}"
 
   tasks:
     - set_fact: my_username={{lookup("env","USER")}}
@@ -95,3 +96,12 @@
           - '- add the IP address and VM names to .ansible.cfg'
           - '- add the host block with ForwardAgent to your .ssh/config'
       when: user_vm is defined
+
+    - name: remove stale IPs in ansible hosts from ssh known_hosts file
+      lineinfile:
+        path: /home/{{ my_username }}/.ssh/known_hosts
+        regexp: '^{{ item }}'
+        state: absent
+      with_items: "{{ groups.pos }}"
+#      when: cfg_update
+
