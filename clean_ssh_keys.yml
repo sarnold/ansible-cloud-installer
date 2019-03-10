@@ -1,0 +1,67 @@
+- hosts: pos
+  name: clean local host keys
+  gather_facts: no
+
+  # This playbook looks at the ansible host group [pos] and does:
+  # 1) cleanup of stale host keys in .ssh/known_hosts
+  # 2) adds a host block for each device to .ssh/config
+  # Note: you must have the default .ansible.cfg settings under:
+  #
+  # [defaults]
+  # remote_user=gentoo
+  # private_key_file = /home/<user>/.ssh/id_rsa
+  #
+  # and under:
+  # [ssh_connection]
+  # #pipelining = True
+  #
+  # (ansible_ssh_pass or `-k` are required to update keys on the target)
+
+  vars:
+    global_debug_level: "{{ 0 | int }}"
+    my_username: "{{lookup('env','USER')}}"
+    pubkey: /home/{{ my_username }}/.ssh/id_rsa.pub
+    ssh_dir: /home/{{ my_username }}/.ssh
+
+  pre_tasks:
+    - name: Remove stale hosts in ansible hosts from ssh known_hosts file
+      connection: local
+      lineinfile:
+        path: /home/{{ my_username }}/.ssh/known_hosts
+        regexp: '^{{ inventory_hostname }}'
+        state: absent
+
+    - name: Write the new pos host key to known hosts
+      connection: local
+      shell: "ssh-keyscan -t ecdsa {{ inventory_hostname }} >> {{ ssh_dir }}/known_hosts"
+      when: not ansible_check_mode
+
+    - name: Check for ssh config host block
+      connection: local
+      shell: "grep -o '{{ inventory_hostname }}' {{ ssh_dir }}/config"
+      register: check_conf
+      failed_when: False
+
+    - debug: var=check_conf verbosity="{{ global_debug_level }}"
+
+  tasks:
+    - name: Ignore host key on first run
+      set_fact:
+        ansible_ssh_common_args: '-o StrictHostKeyChecking=no'
+
+    - name: add host block to .ssh/config
+      connection: local
+      blockinfile:
+        path: /home/{{ my_username }}/.ssh/config
+        state: present
+        marker: ""
+        insertbefore: EOF
+        content: |
+          Host {{ inventory_hostname }}
+              ForwardAgent yes
+      when: check_conf.stdout is not match(inventory_hostname)
+
+    - authorized_key:
+        user: "{{ ansible_user }}"
+        state: present
+        key: "{{ lookup('file', pubkey) }}"

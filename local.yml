@@ -82,8 +82,16 @@
         success_msg: "install_complete flag found, okay to reboot..."
       when: not ansible_check_mode
 
-- name: vmhost commands (local)
+    - name: remove stale hosts in ansible hosts from ssh known_hosts file
+      connection: local
+      lineinfile:
+        path: /home/{{ my_username }}/.ssh/known_hosts
+        regexp: '^{{ inventory_hostname }}'
+        state: absent
+
+- name: local/vmhost commands
   hosts: vmhost
+  connection: local
   gather_facts: yes
 
   vars:
@@ -177,10 +185,3 @@
             {{ output.append( x.cmd[2] ~ ' is on addr ' ~ x.item ~ ' and port ' ~ x.stdout ) }}\
           {% endfor %}\
           {{output}}"
-
-    - name: remove IPs in ansible hosts from ssh known_hosts file
-      lineinfile:
-        path: /home/{{ my_username }}/.ssh/known_hosts
-        regexp: '^{{ item }}'
-        state: absent
-      with_items: "{{ groups.pos }}"

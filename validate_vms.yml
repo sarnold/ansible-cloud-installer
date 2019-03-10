@@ -7,7 +7,15 @@
     pubkey: /home/{{ my_username }}/.ssh/id_rsa.pub
 
   tasks:
-    - debug: var=ansible_all_ipv4_addresses
+    - debug: var=ansible_all_ipv4_addresses verbosity="{{ global_debug_level }}"
+
+    - name: Check for ssh config host block
+      connection: local
+      shell: "grep -o '{{ inventory_hostname }}' {{ ssh_dir }}/config"
+      register: check_conf
+      failed_when: False
+
+    - debug: var=check_conf verbosity="{{ global_debug_level }}"
 
     - name: add host block to .ssh/config
       blockinfile:
@@ -18,6 +26,7 @@
               StrictHostKeyChecking no
         marker: ""
       delegate_to: localhost
+      when: check_conf.stdout is not match(inventory_hostname)
 
     - debug: var=pubkey verbosity="{{ global_debug_level }}"
 
