@@ -43,9 +43,20 @@
 
 - debug: var=sync_tools verbosity="{{ ansible_debug_level }}"
 
+- name: Mount device label DATA
+  mount:
+    path: /mnt/stick
+    src: LABEL=DATA
+    fstype: vfat
+    opts: ro
+    state: mounted
+  become: yes
+  when: not is_vm
+
 - name: check deploy dir before copy
-  stat: path=/mnt/stick/deploy/{{ release_tarball }}
-  check_mode: no
+  stat:
+    path: /mnt/stick/deploy/{{ release_tarball }}
+    get_checksum: no
   register: deploy_file
 
 - debug: var=deploy_file verbosity="{{ ansible_debug_level }}"
@@ -61,6 +72,7 @@
       paths:
         - /home/hardware
         - "/home/{{ my_username }}"
+        - "/home/{{ my_username }}/images"
   when: deploy_file.stat.exists == false
   register: push_tarball
 
@@ -90,4 +102,3 @@
   register: install_complete
 
 - debug: var=install_complete verbosity="{{ ansible_debug_level }}"
-
