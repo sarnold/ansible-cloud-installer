@@ -5,16 +5,30 @@
     - "prerequisites-{{ ansible_machine }}.yml"
   register: load_arch_vars
 
-- set_fact:
+- name: set build_tarball name
+  set_fact:
     build_tarball: "orchardos-{{arch}}-musl-{{flavor}}-{{pipeline}}-{{build}}.tar.xz"
 
-- set_fact:
+- name: set prod_tarball name
+  set_fact:
     prod_tarball: "orchardos-{{arch}}-musl-{{flavor}}-{{build}}.tar.xz"
 
-- set_fact:
+- name: set release_tarball name
+  set_fact:
     release_tarball: "{{ prod_tarball if pipeline == 'prod' else build_tarball }}"
 
 - debug: var=release_tarball verbosity="{{ ansible_debug_level }}"
+
+- name: check whether to continue
+  vars:
+    msg: |
+      value of install_log exists: {{ install_log_path.stat.exists }}
+      This play will stop when install_log exists is true...
+  debug:
+    msg: "{{ msg.split('\n') }}"
+
+- meta: end_play
+  when: install_log_path.stat.exists
 
 - name: Clone orchardos-tools {{ pipeline }} branch into /tmp
   git:
@@ -102,4 +116,27 @@
   register: install_complete
 
 - debug: var=install_complete verbosity="{{ ansible_debug_level }}"
+
+- name: Mount ROOTA for sync
+  mount:
+    path: /mnt/gentoo
+    src: LABEL=ROOTA
+    fstype: ext4
+    state: mounted
+  become: yes
+
+# sync pipeline branch to gentoo $HOME on ROOTA
+- name: synchronize tools {{ pipeline }} branch to home dir
+  synchronize:
+    src: /tmp/orchardos-tools
+    dest: "/mnt/gentoo{{ ansible_user_dir }}"
+    rsync_opts:
+      - "--no-motd"
+      - "--exclude=.git"
+  delegate_to: "{{ inventory_hostname }}"
+  when: not ansible_check_mode
+  register: sync_tools
+
+- debug: var=sync_tools verbosity="{{ ansible_debug_level }}"
+
 
