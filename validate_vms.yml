@@ -1,18 +1,46 @@
 - hosts: pos
   name: Gather facts from targets and update local ssh/config
+  gather_facts: yes
 
   vars:
     global_debug_level: "{{ 0 | int }}"
-    my_username: "{{lookup('env','USER')}}"
+    my_username: "{{ lookup('env','USER') }}"
+    ssh_dir: /home/{{ my_username }}/.ssh
     pubkey: /home/{{ my_username }}/.ssh/id_rsa.pub
 
-  tasks:
-    - debug: var=ansible_all_ipv4_addresses verbosity="{{ global_debug_level }}"
+  pre_tasks:
+    - name: Remove stale hosts in ansible hosts from ssh known_hosts file
+      connection: local
+      lineinfile:
+        path: /home/{{ my_username }}/.ssh/known_hosts
+        regexp: '^{{ inventory_hostname }}'
+        state: absent
+
+    - name: Write the new pos host key to known hosts
+      connection: local
+      shell: "ssh-keyscan -t ecdsa {{ inventory_hostname }} >> {{ ssh_dir }}/known_hosts"
+      when: not ansible_check_mode
 
     - name: Check for ssh config host block
       connection: local
       shell: "grep -o '{{ inventory_hostname }}' {{ ssh_dir }}/config"
       register: check_conf
+      failed_when: False
+
+    - debug: var=check_conf verbosity="{{ global_debug_level }}"
+
+  tasks:
+    - debug: var=ansible_all_ipv4_addresses verbosity="{{ global_debug_level }}"
+
+    - name: Ignore host key on first run
+      set_fact:
+        ansible_ssh_common_args: '-o StrictHostKeyChecking=no'
+
+    - name: Check for ssh config host block
+      connection: local
+      shell: "grep -o '{{ inventory_hostname }}' {{ ssh_dir }}/config"
+      register: check_conf
+      check_mode: no
       failed_when: False
 
     - debug: var=check_conf verbosity="{{ global_debug_level }}"
@@ -23,10 +51,10 @@
         block: |
           Host {{ ansible_eth0.ipv4.address }}
               ForwardAgent yes
-              StrictHostKeyChecking no
+#              StrictHostKeyChecking no
         marker: ""
       delegate_to: localhost
-      when: check_conf.stdout is not match(inventory_hostname)
+      when: inventory_hostname not in check_conf.stdout
 
     - debug: var=pubkey verbosity="{{ global_debug_level }}"
 

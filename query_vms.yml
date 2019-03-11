@@ -14,10 +14,10 @@
 
   vars:
     global_debug_level: "{{ 0 | int }}"
-    cfg_update: "{{ 'false' | bool }}"
+    my_username: "{{lookup('env','USER')}}"
 
   tasks:
-    - set_fact: my_username={{lookup("env","USER")}}
+    - debug: var=my_username verbosity="{{ global_debug_level }}"
 
     - name: get list of available VMs
       virt:
@@ -69,7 +69,7 @@
       when: user_vm is defined
       failed_when: false
 
-    - debug: var=get_addr verbosity=0
+    - debug: var=get_addr verbosity="{{ global_debug_level }}"
 
     - name: show VM display port
       debug:
@@ -96,12 +96,4 @@
           - '- add the IP address and VM names to .ansible.cfg'
           - '- add the host block with ForwardAgent to your .ssh/config'
       when: user_vm is defined
-
-    - name: remove stale IPs in ansible hosts from ssh known_hosts file
-      lineinfile:
-        path: /home/{{ my_username }}/.ssh/known_hosts
-        regexp: '^{{ item }}'
-        state: absent
-      with_items: "{{ groups.pos }}"
-#      when: cfg_update
 
