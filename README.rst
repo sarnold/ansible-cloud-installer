@@ -7,7 +7,6 @@ used to boot the target PoS or hardware VM (supported target devices are
 described in the `draft install/checkout procedures`_).
 
 
-
 Pre-requisites
 --------------
 
@@ -20,6 +19,25 @@ is that the user running these playbooks has `ssh-agent`` running and
 an ssh key on at least the host running the playbook (if you are logging
 into another host remotely to run the playbook, you will need `ssh-agent``
 and keys on both hosts).
+
+ssh-agent and cloning from github
+---------------------------------
+
+The most finicky item (task) in this playbook is the ``git clone`` task
+("Clone orchardos-tools branch into /tmp") since it relies on proper
+ssh forwarding of the playbook user ssh identity to the target hosts.
+
+If it fails:
+
+* check the error messages
+* make sure your user ssh pub-key is valid on github
+* make sure ``ssh-agent`` is running with the correct keys
+
+  - run ``ssh-add -k`` in your shell and try the same playbook
+    command again with ``--check``
+  - clean_ssh_keys.yml, validate_vms.yml, and local.yml should all
+    run to completion with no errors using ``--check`` argument
+
 
 Assumptions
 -----------
@@ -55,7 +73,8 @@ Quick Start
 
   - boot the target devices with the latest orchardos ISO
   - use ``mk-hybrid-iso-installer-stick.sh`` if needed
-  - add the target IP addresses to the hosts file
+  - add the target IP addresses to the hosts file (and comment or
+    delete the old ones)
 
     + get the IP address from the display or poslist
 
@@ -75,7 +94,11 @@ Quick Start
   - setup the ansible.cfg and ansible hosts files
   - recommended: use the VM name for ``posname``
   - add ``is_vm=true`` to playbook extra_args
-  - run ``validate_vms.yml`` with ``-k``
+  - run ``validate_vms.yml``
+
+    + use ``validate_vms.yml -k``... if your key is not already in the ISO build
+
+  - verify your VM names, IP addresses, and port numbers
 
 * for all targets
 
@@ -86,7 +109,9 @@ Quick Start
 
 * post-install
 
-  - run ``clean_ssh_keys.yml`` again ()with ``-k``) to pick up new keys
+  - reboot your PoS devices or wait a minute or so for VMs to reboot
+  - run ``clean_ssh_keys.yml`` again to pick up new keys and install
+    your key if needed (with ``-k`` if your key is not in the build)
 
 
 .. _draft install/checkout procedures: https://github.com/teamorchard/qms-document-tree
@@ -95,6 +120,11 @@ Quick Start
 
 Example commands
 ----------------
+
+Create two test VMs for ``dev`` branch installs::
+
+  $ ~/bin/mk-vm-orchard.sh 0.4 amd64 5904 dev
+  $ ~/bin/mk-vm-orchard.sh 0.4 i686 5905 dev
 
 Run the install playbook in check mode::
 
