@@ -14,7 +14,7 @@
 
   vars:
     global_debug_level: "{{ 0 | int }}"
-    my_username: "{{lookup('env','USER')}}"
+    my_username: "{{ lookup('env','USER') }}"
 
   tasks:
     - debug: var=my_username verbosity="{{ global_debug_level }}"
@@ -93,7 +93,7 @@
       debug:
         msg:
           - 'We found some user VMs!  If these are your VMs:'
-          - '- add the IP address and VM names to .ansible.cfg'
-          - '- add the host block with ForwardAgent to your .ssh/config'
+          - '- add the IP address and VM names to .ansible/hosts'
+          - '- run the validate_vms.yml playbook before install'
       when: user_vm is defined
 
