@@ -93,7 +93,7 @@
       debug:
         msg:
           - 'We found some user VMs!  If these are your VMs:'
-          - '- add the IP address and VM names to .ansible/hosts'
+          - '- add the IP address and VM names to ~/.ansible/hosts'
           - '- run the validate_vms.yml playbook before install'
       when: user_vm is defined
 
