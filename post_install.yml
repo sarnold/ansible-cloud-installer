@@ -51,15 +51,13 @@
         verbosity: "{{ global_debug_level }}"
       tags: debug_info
 
-#    - name: files fetched debug information (local)
-#      debug: var=item.dest
-#      with_items: "{{ fetch_result.results | default([]) }}"
-#      when: not ansible_check_mode
-#      tags: debug_info
-
-    - debug:
+    - name: display files fetched from target hosts
+      debug:
         msg: "{% set output = [] %}\
           {% for x in fetch_result.results %}\
             {{ output.append('found: ' ~ x.dest ) }}\
           {% endfor %}\
           {{output}}"
+      when:
+        - not ansible_check_mode
+      tags: debug_info
