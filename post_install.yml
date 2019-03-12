@@ -1,0 +1,65 @@
+- name: PoS post-install checkout commands (remote)
+  hosts: pos
+  gather_facts: yes
+
+  vars:
+    global_debug_level: "{{ 0 | int }}"
+    my_username: "{{ lookup('env','USER') }}"
+    my_hostname: "{{lookup('pipe','hostname')}}"
+    tools_branch: "{{ pipeline if pipeline is defined else 'dev' }}"
+    tools_path: "{{ ansible_user_dir }}/orchardos-tools"
+    local_path: "/tmp/{{ ansible_hostname }}"
+    #is_vm: "{{ false | bool }}"
+
+  pre_tasks:
+    - name: make local /tmp dir for each target host
+      connection: local
+      file:
+        path: "{{ local_path }}"
+        state: directory
+      register: target_dir
+
+    - debug: var=target_dir verbosity="{{ global_debug_level }}"
+
+  tasks:
+    - name: include checkout tasks
+      include_tasks: roles/orchardos-role-installer/tasks/checkout.yml
+
+
+  post_tasks:
+    - name: deploy debug information (local)
+      vars:
+        msg: |
+          local username: {{ my_username }}
+          local hostname: {{ my_hostname }}
+          local directory: {{ local_path }}
+      debug:
+        msg: "{{ msg.split('\n') }}"
+        verbosity: "{{ global_debug_level }}"
+      tags: debug_info
+
+    - name: orchardos architecture debug information (remote)
+      vars:
+        msg: |
+          pipeline: {{ pipeline }}
+          tools branch: {{ tools_branch }}
+          ansible host: {{ ansible_hostname }}
+          ansible machine: {{ ansible_machine }}
+          ansible arch: {{ ansible_architecture }}
+      debug:
+        msg: "{{ msg.split('\n') }}"
+        verbosity: "{{ global_debug_level }}"
+      tags: debug_info
+
+#    - name: files fetched debug information (local)
+#      debug: var=item.dest
+#      with_items: "{{ fetch_result.results | default([]) }}"
+#      when: not ansible_check_mode
+#      tags: debug_info
+
+    - debug:
+        msg: "{% set output = [] %}\
+          {% for x in fetch_result.results %}\
+            {{ output.append('found: ' ~ x.dest ) }}\
+          {% endfor %}\
+          {{output}}"

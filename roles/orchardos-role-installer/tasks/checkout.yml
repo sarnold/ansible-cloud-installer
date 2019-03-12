@@ -1,0 +1,43 @@
+---
+- name: run gather_logs.sh script
+  shell: /bin/bash {{ tools_path }}/scripts/{{ log_script }}
+  vars:
+    log_script: "gather_logs.sh"
+  register: log_cmd
+
+- debug: var=log_cmd.stdout_lines verbosity="{{ global_debug_level }}"
+
+- name: check for take_shot.sh command
+  stat:
+    path: "{{ tools_path }}/scripts/take_shot.sh"
+  register: shot_cmd
+
+- debug: var=shot_cmd
+
+- name: grab X display image
+  shell: /bin/bash {{ tools_path }}/scripts/take_shot.sh {{ ansible_hostname }}
+#  vars:
+#    tools_path: "{{ ansible_user_dir }}/orchardos-tools"
+  register: scrot_cmd_result
+
+- debug: var=scrot_cmd_result verbosity="{{ global_debug_level }}"
+#  when: not ansible_check_mode
+
+- name: find .png and tar files
+  find:
+    paths: "{{ ansible_user_dir }}"
+    patterns: '*.png,*.gz'
+  register: my_file_glob
+
+- debug: var=my_file_glob.files verbosity="{{ global_debug_level }}"
+
+- name: fetch files to {{ local_path }}
+  fetch:
+    src: "{{ item.path }}"
+    dest: "{{ local_path }}/"
+    flat: yes
+  with_items:
+    - "{{ my_file_glob.files }}"
+  register: fetch_result
+
+- debug: var=fetch_result verbosity="{{ global_debug_level }}"

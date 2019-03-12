@@ -65,3 +65,6 @@
         user: "{{ ansible_user }}"
         state: present
         key: "{{ lookup('file', pubkey) }}"
+      register: key_result
+
+    - debug: var=key_result verbosity="{{ global_debug_level }}"
