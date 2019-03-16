@@ -6,10 +6,13 @@
     global_debug_level: "{{ 0 | int }}"
     my_username: "{{ lookup('env','USER') }}"
     my_hostname: "{{lookup('pipe','hostname')}}"
+    gentoo_arch: "{{ ansible_machine if ansible_machine == 'i686' else 'amd64' }}"
     tools_branch: "{{ pipeline if pipeline is defined else 'dev' }}"
     tools_path: "{{ ansible_user_dir }}/orchardos-tools"
-    local_path: "/tmp/{{ ansible_hostname }}"
-    #is_vm: "{{ false | bool }}"
+    log_month: "{{ ansible_date_time.year }}-{{ ansible_date_time.month }}"
+    log_day: "{{ gentoo_arch }}-{{ ansible_date_time.day }}"
+    log_path: "logs/{{ log_month }}/{{ log_day }}"
+    local_path: "/tmp/{{ log_path }}/{{ ansible_hostname }}"
 
   pre_tasks:
     - name: make local /tmp dir for each target host
@@ -20,6 +23,8 @@
       register: target_dir
 
     - debug: var=target_dir verbosity="{{ global_debug_level }}"
+
+    - debug: var=ansible_date_time verbosity="{{ global_debug_level }}"
 
   tasks:
     - name: include checkout tasks
@@ -46,6 +51,7 @@
           ansible host: {{ ansible_hostname }}
           ansible machine: {{ ansible_machine }}
           ansible arch: {{ ansible_architecture }}
+          gentoo arch: {{ gentoo_arch }}
       debug:
         msg: "{{ msg.split('\n') }}"
         verbosity: "{{ global_debug_level }}"
@@ -61,3 +67,39 @@
       when:
         - not ansible_check_mode
       tags: debug_info
+
+- name: log host commands
+  hosts: loghost
+  gather_facts: yes
+
+  vars:
+    global_debug_level: "{{ 0 | int }}"
+    my_username: "{{ lookup('env','USER') }}"
+    my_hostname: "{{lookup('pipe','hostname')}}"
+    gentoo_arch: "{{ ansible_machine if ansible_machine == 'i686' else 'amd64' }}"
+    tools_branch: "{{ pipeline if pipeline is defined else 'dev' }}"
+    tools_path: "{{ ansible_user_dir }}/orchardos-tools"
+    log_month: "{{ ansible_date_time.year }}-{{ ansible_date_time.month }}"
+    log_day: "{{ gentoo_arch }}-{{ ansible_date_time.day }}"
+    log_path: "logs/{{ log_month }}/{{ log_day }}"
+    local_path: "/tmp/{{ log_path }}"
+    remote_path: "/home/hardware/{{ log_path }}"
+
+  tasks:
+    - name: check log dir before sync
+      file:
+        path: "{{ remote_path }}"
+        state: directory
+      register: log_dir
+
+    - debug: var=log_dir verbosity="{{ global_debug_level }}"
+
+    - name: synchronize logs to loghost
+      synchronize:
+        src: "{{ local_path }}/"
+        dest: "{{ remote_path }}/"
+      #delegate_to: "{{ inventory_hostname }}"
+      when: not ansible_check_mode
+      register: sync_logs
+
+    - debug: var=sync_logs verbosity="{{ global_debug_level }}"

@@ -1,10 +1,19 @@
 [all:vars]
-ansible_python_interpreter=/usr/bin/python3.6
+# IMPORTANT
+ansible_python_interpreter=/usr/bin/python3
+ansible_ssh_user=gentoo
+
+[loghost]
+# use appleseed for now
+#192.168.1.10
+#192.168.0.1
+173.95.79.146 ansible_ssh_user=nerdboy ansible_ssh_port=26
 
 [vmhost]
-192.168.122.1
+127.0.0.1
 
 [pos]
-192.168.122.201 posname=nerdboy-amd64-vm06 ansible_user=gentoo
-192.168.122.89 posname=nerdboy-amd64-vm07 ansible_user=gentoo
-
+#192.168.122.201 posname=nerdboy-amd64-vm06 ansible_user=gentoo
+#192.168.122.89 posname=nerdboy-amd64-vm07 ansible_user=gentoo
+192.168.0.130 ansible_user=gentoo
+192.168.0.132 ansible_user=gentoo
