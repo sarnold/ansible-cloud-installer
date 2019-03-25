@@ -22,6 +22,8 @@
     my_username: "{{lookup('env','USER')}}"
     pubkey: /home/{{ my_username }}/.ssh/id_rsa.pub
     ssh_dir: /home/{{ my_username }}/.ssh
+    machine_arch: "{{ 'armv7a' if ansible_architecture == 'armv7l' else ansible_machine }}"
+    arch: "{{ build_arch if build_arch == 'amd64' else machine_arch }}"
 
   pre_tasks:
     - name: Remove stale hosts in ansible hosts from ssh known_hosts file
@@ -31,6 +33,14 @@
         regexp: '^{{ inventory_hostname }}'
         state: absent
 
+    - name: Collect only facts about hardware
+      setup:
+        gather_subset:
+          - '!all'
+          - '!any'
+          - hardware
+      when: not ansible_check_mode
+
     - name: Write the new pos host key to known hosts
       connection: local
       shell: "ssh-keyscan -t ecdsa {{ inventory_hostname }} >> {{ ssh_dir }}/known_hosts"
@@ -39,6 +49,7 @@
     - name: Check for ssh config host block
       connection: local
       shell: "grep -o '{{ inventory_hostname }}' {{ ssh_dir }}/config"
+      check_mode: no
       register: check_conf
       failed_when: False
 
@@ -68,3 +79,17 @@
       register: key_result
 
     - debug: var=key_result verbosity="{{ global_debug_level }}"
+
+    - name: orchardos architecture debug information (remote)
+      vars:
+        msg: |
+          gentoo arch: {{ build_arch }}
+          tarball arch: {{ arch }}
+          ansible host: {{ ansible_hostname }}
+          ansible arch: {{ ansible_architecture }}
+          ansible machine: {{ ansible_machine }}
+          machine_arch: {{ machine_arch }}
+      debug:
+        msg: "{{ msg.split('\n') }}"
+        verbosity: "{{ global_debug_level }}"
+      tags: debug_info

@@ -6,7 +6,8 @@
     global_debug_level: "{{ 0 | int }}"
     my_username: "{{ lookup('env','USER') }}"
     my_hostname: "{{lookup('pipe','hostname')}}"
-    gentoo_arch: "{{ ansible_machine if ansible_machine == 'i686' else 'amd64' }}"
+    machine_arch: "{{ 'armv7a' if ansible_architecture == 'armv7l' else ansible_machine }}"
+    gentoo_arch: "{{ build_arch if build_arch == 'amd64' else machine_arch }}"
     tools_branch: "{{ pipeline if pipeline is defined else 'dev' }}"
     tools_path: "{{ ansible_user_dir }}/orchardos-tools"
     log_month: "{{ ansible_date_time.year }}-{{ ansible_date_time.month }}"
@@ -76,16 +77,24 @@
     global_debug_level: "{{ 0 | int }}"
     my_username: "{{ lookup('env','USER') }}"
     my_hostname: "{{lookup('pipe','hostname')}}"
-    gentoo_arch: "{{ ansible_machine if ansible_machine == 'i686' else 'amd64' }}"
     tools_branch: "{{ pipeline if pipeline is defined else 'dev' }}"
-    tools_path: "{{ ansible_user_dir }}/orchardos-tools"
     log_month: "{{ ansible_date_time.year }}-{{ ansible_date_time.month }}"
-    log_day: "{{ gentoo_arch }}-{{ ansible_date_time.day }}"
-    log_path: "logs/{{ log_month }}/{{ log_day }}"
-    local_path: "/tmp/{{ log_path }}"
-    remote_path: "/home/hardware/{{ log_path }}"
+    log_day_suffix: "{{ ansible_date_time.day }}"
+    local_path: "/tmp/logs/{{ log_month }}"
+    remote_path: "/home/hardware/logs/{{ log_month }}"
 
   tasks:
+    - name: find log file paths
+      find:
+        paths: "{{ local_path }}"
+        patterns: '*{{ log_day_suffix }}'
+        recurse: yes
+        file_type: directory
+      register: find_result
+      delegate_to: localhost
+
+    - debug: var=find_result verbosity="{{ global_debug_level }}"
+
     - name: check log dir before sync
       file:
         path: "{{ remote_path }}"
@@ -96,9 +105,9 @@
 
     - name: synchronize logs to loghost
       synchronize:
-        src: "{{ local_path }}/"
+        src: "{{ item.path }}"
         dest: "{{ remote_path }}/"
-      #delegate_to: "{{ inventory_hostname }}"
+      with_items: "{{ find_result.files }}"
       when: not ansible_check_mode
       register: sync_logs
 
