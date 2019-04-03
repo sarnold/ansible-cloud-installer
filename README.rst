@@ -29,7 +29,7 @@ ssh forwarding of the playbook user ssh identity to the target hosts.
 
 If it fails:
 
-* check the error messages
+* check the error messages, try it again
 * make sure your user ssh pub-key is valid on github
 * make sure ``ssh-agent`` is running with the correct keys
 
@@ -37,7 +37,12 @@ If it fails:
     command again with ``--check``
   - clean_ssh_keys.yml, validate_vms.yml, and local.yml should all
     run to completion with no errors using ``--check`` argument
+  - note that ``clean_ssh_keys.yml`` may fail in check mode
+    without ``-k``
 
+* if you think everything is correct, it may be a (hopefully) transient
+  network error.  Open a github page in a browser or try cloning to
+  your $HOME dir.  Then try it again...
 
 Assumptions
 -----------
@@ -137,19 +142,32 @@ Test playbooks with::
 
   # ansible-playbook local.yml --syntax-check
 
-  # ansible-playbook -k clean_ssh_keys.yml --check --diff
+  # ansible-playbook -e 'build=<arch>' -k clean_ssh_keys.yml --check --diff
 
-An example inventory file with 2 VMs and 2 PoS devices in the ``pos`` group:
+An example inventory file with VM, PoS, and vm/loghost devices::
 
   $ cat $HOME/.ansible/hosts
+  [all:vars]
+  # IMPORTANT
+  ansible_python_interpreter=/usr/bin/python3
+  ansible_ssh_user=gentoo
+
+  [loghost]
+  # use appleseed for now
+  appleseed ansible_host=173.95.79.146 ansible_ssh_user=nerdboy ansible_ssh_port=26
+
   [vmhost]
-  127.0.0.1
+  localhost ansible_connection=local
 
   [pos]
   #192.168.122.201 posname=nerdboy-amd64-vm06 ansible_user=gentoo
   #192.168.122.89 posname=nerdboy-amd64-vm07 ansible_user=gentoo
-  192.168.0.130 ansible_user=gentoo
-  192.168.0.132 ansible_user=gentoo
+  #192.168.0.130 ansible_user=gentoo
+  #192.168.0.132 ansible_user=gentoo
+  192.168.0.197 ansible_user=gentoo posname=nerdboy-cubox-03
+  192.168.0.129 ansible_user=gentoo posname=nerdboy-cubox-02
+  192.168.0.185 ansible_user=gentoo posname=nerdboy-udoo-01
+
 
 The default local config for pushing to remote hosts looks like this::
 
@@ -159,11 +177,11 @@ The default local config for pushing to remote hosts looks like this::
   remote_user = gentoo
   # SSH timeout in seconds
   timeout = 10
-  #host_key_checking = False
-  private_key_file = /home/sarnold/.ssh/id_rsa
+  host_key_checking = False
+  #private_key_file = /home/<user>/.ssh/id_rsa
 
   # we do need retry files for multiple hosts
-  #retry_files_enabled = no
+  retry_files_enabled = no
 
   inventory = ~/.ansible/hosts
 
@@ -173,5 +191,4 @@ The default local config for pushing to remote hosts looks like this::
   # note this may cause problems for ssh privs (eg, clone task)
   #pipelining = True
 
-  #host_key_checking = False
   control_path = /tmp/ansible-%%h-%%p-%%r

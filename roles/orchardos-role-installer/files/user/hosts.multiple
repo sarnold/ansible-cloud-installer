@@ -10,7 +10,7 @@ ansible_ssh_user=gentoo
 173.95.79.146 ansible_ssh_user=nerdboy ansible_ssh_port=26
 
 [vmhost]
-127.0.0.1
+127.0.0.1 ansible_connection=local
 
 [pos]
 #192.168.122.201 posname=nerdboy-amd64-vm06 ansible_user=gentoo
