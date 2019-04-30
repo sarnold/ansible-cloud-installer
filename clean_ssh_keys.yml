@@ -23,6 +23,7 @@
     pubkey: /home/{{ my_username }}/.ssh/id_rsa.pub
     ssh_dir: /home/{{ my_username }}/.ssh
     machine_arch: "{{ 'armv7a' if ansible_architecture == 'armv7l' else ansible_machine }}"
+    build_arch: "{{ 'amd64' if machine_arch == 'x86_64' else machine_arch }}"
     arch: "{{ build_arch if build_arch == 'amd64' else machine_arch }}"
 
   pre_tasks:

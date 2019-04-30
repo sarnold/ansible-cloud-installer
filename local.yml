@@ -104,7 +104,7 @@
       vars:
         msg: |
           value of is_vm: {{ is_vm }}
-          This play will stop when is_vm is false...
+          This play will stop without is_vm equal true...
       debug:
         msg: "{{ msg.split('\n') }}"
 
