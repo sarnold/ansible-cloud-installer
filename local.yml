@@ -6,7 +6,8 @@
     global_debug_level: "{{ 0 | int }}"
     is_vm: "{{ false | bool }}"
     machine_arch: "{{ 'armv7a' if ansible_architecture == 'armv7l' else ansible_machine }}"
-    arch: "{{ build_arch if build_arch == 'amd64' else machine_arch }}"
+    build_arch: "{{ 'amd64' if machine_arch == 'x86_64' else 'arm64' if machine_arch == 'aarch64' else machine_arch }}"
+    arch: "{{ build_arch if build_arch == 'amd64' or build_arch == 'arm64' else machine_arch }}"
 
   pre_tasks:
     # this means we're not running the iso installer
