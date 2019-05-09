@@ -62,7 +62,7 @@
     path: /mnt/stick
     src: LABEL=DATA
     fstype: vfat
-    opts: ro
+    opts: rw
     state: mounted
   become: yes
   when: not is_vm
@@ -76,9 +76,11 @@
 - debug: var=deploy_file verbosity="{{ ansible_debug_level }}"
 
 - name: copy build tarball to target host
-  copy: |
+  synchronize: |
     src={{lookup('first_found', params, skip=true)}}
-    dest="{{ ansible_user_dir }}/{{ release_tarball }}"
+    dest=/mnt/stick/deploy/{{ release_tarball }}
+    compress=no
+    archive=no
   vars:
     params:
       files:
@@ -87,6 +89,7 @@
         - /home/hardware
         - "/home/{{ my_username }}"
         - "/home/{{ my_username }}/images"
+  become: yes
   when: deploy_file.stat.exists == false
   register: push_tarball
 

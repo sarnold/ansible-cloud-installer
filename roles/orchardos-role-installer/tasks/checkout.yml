@@ -18,6 +18,7 @@
   shell: /bin/bash {{ tools_path }}/scripts/take_shot.sh {{ ansible_hostname }}
 #  vars:
 #    tools_path: "{{ ansible_user_dir }}/orchardos-tools"
+  failed_when: False
   register: scrot_cmd_result
 
 - debug: var=scrot_cmd_result verbosity="{{ global_debug_level }}"
