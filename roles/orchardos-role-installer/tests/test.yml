@@ -1,8 +1,0 @@
----
-- hosts: all
-
-  vars:
-    local_role_test: true
-
-  roles:
-    - orchardos-role-installer

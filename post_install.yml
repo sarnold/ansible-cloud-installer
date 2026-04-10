@@ -29,6 +29,33 @@
 
     - debug: var=ansible_date_time verbosity="{{ global_debug_level }}"
 
+    - name: clone orchardos-tools {{ pipeline }} branch into /tmp
+      git:
+        repo: git@github.com:teamorchard/orchardos-tools.git
+        version: "{{ tools_branch }}"
+        dest: /tmp/orchardos-tools
+        accept_hostkey: yes
+      # ssh-agent doesn't allow key to pass through remote sudo commands
+      # so this needs .ssh/config with "ForwardAgent yes" for each remote host
+      become: no
+      register: clone_tools
+
+    - debug: var=clone_tools verbosity="{{ global_debug_level }}"
+
+    # sync pipeline branch to gentoo $HOME, omits .git dir
+    - name: synchronize tools {{ pipeline }} branch to home dir
+      synchronize:
+        src: /tmp/orchardos-tools
+        dest: "{{ ansible_user_dir }}"
+        rsync_opts:
+          - "--no-motd"
+          - "--exclude=.git"
+      delegate_to: "{{ inventory_hostname }}"
+      when: not ansible_check_mode
+      register: sync_tools
+
+    - debug: var=sync_tools verbosity="{{ global_debug_level }}"
+
   tasks:
     - name: include checkout tasks
       include_tasks: roles/orchardos-role-installer/tasks/checkout.yml
